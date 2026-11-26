@@ -1,0 +1,10 @@
+:root {
+  --font-mono: 'iA Writer Mono S', 'iA Writer Mono', 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: 'Inter', ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+  --font-serif: 'Lyon-Text', 'Lora', Georgia, ui-serif, 'Times New Roman', serif;
+  --font-pixel: 'Pixelify Sans', 'Silkscreen', var(--font-mono);
+}
+
+.font-page-mono { font-family: var(--font-mono); }
+.font-page-sans { font-family: var(--font-sans); }
+.font-page-serif { font-family: var(--font-serif); }
