@@ -4,3 +4,4 @@ dev-dist/
 .claude/
 *.log
 .DS_Store
+*.tsbuildinfo
