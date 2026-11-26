@@ -29,7 +29,7 @@ Open the deployed URL on the phone and laptop, then **Install** (Chrome: ⋯ →
 
 ## Import your Notion data (CSV)
 
-1. In Notion, on each database (**Tasks**, **Library**, **Habits**, **Job Hunt**): ••• → **Export** → **Markdown & CSV** → unzip.
+1. In Notion, on each database (**Tasks**, **Library**, **Habits**, **Job Hunt**, plus the school-day gallery and the reading-challenge "yearly archive"): ••• → **Export** → **Markdown & CSV** → unzip. (Exporting the whole "Simran's Life" page with *Include subpages* gives every CSV in one zip; use the `_all.csv` files.)
 2. In the app: the **New ▾** menu on any database, or ⋯ (top right) → **Import Notion CSV…**, or Settings → Backup & import.
 3. Pick the `.csv`. Columns are matched to fields by name (e.g. `Unit/Subject`, `Task`, `Genre(s)`, `Don't Own`), the database type is detected automatically, and a preview shows the mapping before importing.
    - Notion's "Dual Credit Liturature" is mapped to **Dual Credit Literature**.
