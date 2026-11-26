@@ -127,7 +127,7 @@ export function useTaskViews(): ViewDef<Task>[] {
       },
       {
         id: 'all',
-        name: 'All',
+        name: 'Table',
         type: 'table',
         icon: '▦',
         sort: [{ key: 'date', dir: 'desc' }],

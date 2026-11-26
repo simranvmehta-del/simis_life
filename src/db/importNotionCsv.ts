@@ -4,9 +4,9 @@ import { addRow, uid } from './crud';
 import { createOption } from '../lib/hooks';
 import { parseLooseDate, parseNotionDateValue } from '../lib/dates';
 import { textToHtml } from '../components/RichText';
-import type { Book, BookRating, Contact, HabitDay, Task } from './types';
+import type { Book, BookRating, Contact, HabitDay, SchoolDay, SchoolDayKind, Task } from './types';
 
-export type ImportKind = 'tasks' | 'books' | 'habits' | 'jobs';
+export type ImportKind = 'tasks' | 'books' | 'habits' | 'jobs' | 'schooldays';
 
 const norm = (s: string) => s.replace(/^﻿/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -35,6 +35,7 @@ const FIELDS: Record<ImportKind, Record<string, string[]>> = {
     dateRead: ['Date Read', 'Finished', 'Date Finished', 'Date Completed'],
     yearPublished: ['Year Published', 'Published', 'Publication Year', 'Year'],
     series: ['Series Title', 'Series'],
+    cover: ['Cover', 'Book Cover', 'Image'],
     numberInSeries: ['Number in Series', '# in Series', 'Series Number', 'Book Number'],
     bookBox: ['Book Box', 'Bookbox'],
     dontOwn: ["Don't Own", 'Dont Own', 'Do not own'],
@@ -60,6 +61,10 @@ const FIELDS: Record<ImportKind, Record<string, string[]>> = {
     website: ['Website', 'URL', 'Link'],
     others: ['Others', 'Other'],
   },
+  schooldays: {
+    label: ['Day Type', 'Day', 'Label', 'Name'],
+    date: ['Date'],
+  },
 };
 
 const IGNORE_HABIT_COLS = ['name', 'title', 'day', 'date', 'dayscore', 'score', 'created', 'createdtime', 'lastedited', 'lasteditedtime', 'progress'];
@@ -80,6 +85,7 @@ export function parseCsv(text: string): { headers: string[]; rows: Record<string
 
 export function detectKind(headers: string[]): ImportKind {
   const h = new Set(headers.map(norm));
+  if (h.has('daytype')) return 'schooldays';
   if (h.has('company') || h.has('relationship')) return 'jobs';
   if (h.has('author') || h.has('genres') || h.has('daterend') || h.has('dateread')) return 'books';
   if (h.has('unitsubject') || h.has('completed') || h.has('task')) return 'tasks';
@@ -105,12 +111,45 @@ export function buildPreview(text: string, kind?: ImportKind): ImportPreview {
 
 // ---------- value parsers ----------
 const truthy = (v: string | undefined) => /^(yes|true|checked|✓|✔|x|1|__yes__|done|complete|completed)$/i.test((v ?? '').trim());
-const stripRelation = (v: string) => v.replace(/\s*\(https?:\/\/[^)]*\)/g, '').replace(/%[0-9A-F]{2}/gi, (m) => decodeURIComponent(m)).trim();
+/** Notion relations look like "Name (https://www.notion.so/…)" or "Name (Name%20abc123.md)". */
+const stripRelation = (v: string) =>
+  v
+    .replace(/\s*\((?:https?:\/\/|[^)]*\.md\b)[^)]*\)/g, '')
+    .replace(/%[0-9A-F]{2}/gi, (m) => {
+      try {
+        return decodeURIComponent(m);
+      } catch {
+        return m;
+      }
+    })
+    .trim();
 const splitMulti = (v: string | undefined) =>
   (v ?? '')
     .split(/,(?![^(]*\))/)
     .map((s) => stripRelation(s).trim())
-    .filter(Boolean);
+    .filter((s) => s && s !== 'Untitled');
+
+/** Book covers exported from Notion are bundled in /books/; load one as a Blob if it exists. */
+async function coverBlob(file: string): Promise<Blob | undefined> {
+  const name = file.split(',')[0].trim().split('/').pop();
+  if (!name || !/\.(png|jpe?g|gif|webp)$/i.test(name)) return undefined;
+  try {
+    const r = await fetch(`/books/${encodeURIComponent(decodeURIComponent(name))}`);
+    if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('image/')) return undefined;
+    return await r.blob();
+  } catch {
+    return undefined;
+  }
+}
+
+const SCHOOL_KIND: [RegExp, SchoolDayKind][] = [
+  [/first day/i, 'first'],
+  [/last day/i, 'last'],
+  [/make-?up/i, 'makeup'],
+  [/weekend/i, 'weekend'],
+  [/\bA DAY\b/i, 'A'],
+  [/\bB DAY\b/i, 'B'],
+];
 const num = (v: string | undefined) => {
   const n = Number(String(v ?? '').replace(/[^0-9.-]/g, ''));
   return v && String(v).trim() !== '' && isFinite(n) ? n : undefined;
@@ -236,9 +275,11 @@ export async function runImport(p: ImportPreview): Promise<ImportResult> {
         readingChallenges: await multi('readingChallenges', 'challenges'),
         review: textToHtml(get(r, 'review')),
       };
+      const cover = get(r, 'cover') ? await coverBlob(get(r, 'cover')) : undefined;
+      if (cover) book.cover = cover;
       const prev = byKey.get(key(name, book.author ?? ''));
       if (prev) {
-        await db.books.put({ ...prev, ...book, cover: prev.cover, updatedAt: Date.now() } as Book);
+        await db.books.put({ ...prev, ...book, cover: prev.cover ?? cover, updatedAt: Date.now() } as Book);
         res.updated++;
       } else {
         await addRow(db.books, book);
@@ -278,6 +319,27 @@ export async function runImport(p: ImportPreview): Promise<ImportResult> {
         await db.habitDays.put({ id: uid(), date: d, done, createdAt: Date.now(), updatedAt: Date.now(), order: 0 } as HabitDay);
         res.added++;
       }
+    }
+  }
+
+  if (p.kind === 'schooldays') {
+    // Her Notion school calendar (e.g. "🅰️ A DAY (First Day of School)") replaces the generated day for each date.
+    for (const r of p.rows) {
+      const raw = get(r, 'label');
+      const date = parseLooseDate(get(r, 'date'))?.iso.slice(0, 10);
+      if (!raw || !date) {
+        res.skipped++;
+        continue;
+      }
+      const m = raw.match(/^(\p{Extended_Pictographic}️?|[\u{1F170}-\u{1F171}]️?)\s*(.*)$/u);
+      const emoji = m?.[1] ?? '📅';
+      const label = (m?.[2] ?? raw).trim();
+      const kind: SchoolDayKind = SCHOOL_KIND.find(([re]) => re.test(label))?.[1] ?? 'holiday';
+      const ab = /\bA DAY\b/i.test(label) ? 'A' : /\bB DAY\b/i.test(label) ? 'B' : undefined;
+      const prev = await db.schoolDays.get(date);
+      const day: SchoolDay = { id: date, date, label, kind, emoji, ab };
+      await db.schoolDays.put(day);
+      prev ? res.updated++ : res.added++;
     }
   }
 

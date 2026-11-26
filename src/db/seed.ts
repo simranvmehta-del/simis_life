@@ -4,7 +4,7 @@ import { generateSchoolCalendar } from './schoolCalendar';
 import type { NotionColor } from '../theme/notionColors';
 import type { GoalArea, LifeArea, Option, OptionList, PriorityRow, Subject } from './types';
 
-const SEED_VERSION = 1;
+const SEED_VERSION = 2;
 
 const opt = (label: string, color: NotionColor, id = label): Option => ({ id, label, color });
 
@@ -146,12 +146,12 @@ export const OPTION_LISTS: OptionList[] = [
 ];
 
 export const LIFE_AREAS: Omit<LifeArea, 'id' | 'createdAt' | 'updatedAt' | 'order'>[] = [
-  { name: 'Academia', emoji: '📔', route: '/academia', coverPath: '/covers/academia.svg' },
-  { name: 'Habit Tracker', emoji: '🌸', route: '/habits', coverPath: '/covers/habits.svg' },
-  { name: 'Book Tracker', emoji: '📚', route: '/books', coverPath: '/covers/books.svg' },
-  { name: 'Goals', emoji: '🔥', route: '/goals', coverPath: '/covers/goals.svg' },
-  { name: 'Budget', emoji: '💸', route: '/budget', coverPath: '/covers/budget.svg' },
-  { name: 'Internship/Job Hunt', emoji: '💻', route: '/jobs', coverPath: '/covers/jobs.svg' },
+  { name: 'Academia', emoji: '📔', route: '/academia', coverPath: '/covers/cover-academia.jpg' },
+  { name: 'Habit Tracker', emoji: '🌸', route: '/habits', coverPath: '/covers/cover-habits.jpg' },
+  { name: 'Book Tracker', emoji: '📚', route: '/books', coverPath: '/covers/cover-books.jpg' },
+  { name: 'Goals', emoji: '🔥', route: '/goals', coverPath: '/covers/cover-goals.jpg' },
+  { name: 'Budget', emoji: '💸', route: '/budget', coverPath: '/covers/cover-budget.jpg' },
+  { name: 'Internship/Job Hunt', emoji: '💻', route: '/jobs', coverPath: '/covers/cover-jobs.jpg' },
 ];
 
 const GOALS: [string, string, NotionColor, string, string, string[]][] = [
@@ -160,12 +160,12 @@ const GOALS: [string, string, NotionColor, string, string, string[]][] = [
     'Start a place to write 1 mini blog per day',
     'Fixed Sleep Schedule',
   ]],
-  ['Career and/or Academic Growth', '🎓', 'blue', 'The secret of getting ahead is getting started.', 'Mark Twain', [
+  ['Career and/or Academic Growth', '📚', 'blue', 'The secret of getting ahead is getting started.', 'Mark Twain', [
     'Finish Assignments 2 days before due date',
     'Read 10 Books',
     'Create a Public Portfolio',
   ]],
-  ['Health & Wellness', '🧘', 'green', 'It is health that is real wealth.', 'Mahatma Gandhi', [
+  ['Health & Wellness', '💪', 'green', 'It is health that is real wealth.', 'Mahatma Gandhi', [
     'Be able to do a handstand, 5 pull ups, and L-sit for 3 minutes',
     'Establish Night Time routine',
     'Cook 5 balanced meals from memory',
@@ -175,7 +175,7 @@ const GOALS: [string, string, NotionColor, string, string, string[]][] = [
     'Save for and buy a gaming PC (may change)',
     'Set up your bank account',
   ]],
-  ['Hobbies', '🎨', 'pink', 'Paste your Richa Dwivedi quote here (click to edit).', 'Richa Dwivedi', [
+  ['Hobbies', '❤️', 'pink', 'Make time to follow your passion and never let your hobbies and interests take a back seat.', 'Richa Dwivedi', [
     'Start YouTube Channel',
     'Plan and Start Development on Video Game',
     'Become a Minecraft Combat Master',
@@ -187,31 +187,77 @@ const GOALS: [string, string, NotionColor, string, string, string[]][] = [
   ]],
 ];
 
+// Copied from her Notion pages (Nov 26, 2026).
 export const DEFAULT_KV: Record<string, unknown> = {
   'academia.hint': {
-    text: '“Watch the How to Study video before filling in the table: it explains how to prioritise.”',
-    url: 'https://www.youtube.com/results?search_query=how+to+study',
-    linkText: 'How to Study',
+    text: 'If you’re struggling with studying, I highly recommend watching my “How to Study” video as it covers all the fundamental techniques you need.',
+    url: 'https://youtu.be/cojBl15Q0pM',
+    linkText: 'Click here',
   },
   'academia.prioHint': {
-    text: '“Rank every topic by priority and understanding, then study the red ones first.”',
-    url: 'https://www.youtube.com/results?search_query=how+to+study',
-    linkText: 'How-to video',
+    text: 'This table helps you organise and prioritise your tasks. To learn how to use it, click below.',
+    url: 'https://www.youtube.com/watch?v=aWCL2iyPKUM&t=272s',
+    linkText: 'Click here',
   },
-  'habits.hint': { text: '“Tick your habits every night. Small wins add up: improve 1% per day.”' },
-  'books.quote': { text: '“A reader lives a thousand lives before he dies. The man who never reads lives only one.” — George R.R. Martin' },
-  'books.canvaUrl': 'https://www.canva.com/',
-  'books.tbrNote': 'Next up on the TBR pile',
-  'books.challengeNote': 'Reading challenges',
-  'goals.hint': { text: '“Tick a goal when it’s done. Revisit the check-ins in July and December.”' },
-  'budget.hint': { text: '“Pay yourself first: move savings before you spend.”' },
-  'jobs.hint': { text: '“Follow up after 7 days of silence. Polite persistence wins.”' },
+  'habits.hint': { text: 'Tick your habits every night: your Day Score, streaks and heatmap update on their own. Small wins, 1% per day.' },
+  'books.quote': { text: '“With love come lose son. Its a art of the deal. Sometimes it hurts, but, in the end, it’s all worth it.” - Stoick the Vast' },
+  'books.canvaUrl': 'https://www.canva.com/design/DAFQEfysRDE/jP9F6AdncWnhjFw27EBVUg/view?utm_content=DAFQEfysRDE&utm_campaign=designshare&utm_medium=link&utm_source=publishsharelink&mode=preview',
 };
+
+/** Old v1 defaults, used to update untouched values in place without overwriting her edits. */
+const V1_KV: Record<string, string> = {
+  'academia.hint': '“Watch the How to Study video before filling in the table: it explains how to prioritise.”',
+  'academia.prioHint': '“Rank every topic by priority and understanding, then study the red ones first.”',
+  'habits.hint': '“Tick your habits every night. Small wins add up: improve 1% per day.”',
+  'books.quote': '“A reader lives a thousand lives before he dies. The man who never reads lives only one.” — George R.R. Martin',
+};
+const GOAL_FIXES: Record<string, { emoji: string; quote?: string; oldQuote?: string }> = {
+  'Personal Development': { emoji: '🌱' },
+  'Career and/or Academic Growth': { emoji: '📚' },
+  'Health & Wellness': { emoji: '💪' },
+  'Financial Goals': { emoji: '💰' },
+  Hobbies: {
+    emoji: '❤️',
+    quote: 'Make time to follow your passion and never let your hobbies and interests take a back seat.',
+    oldQuote: 'Paste your Richa Dwivedi quote here (click to edit).',
+  },
+  'Travel & Adventure': { emoji: '✈️' },
+};
+const V1_EMOJI: Record<string, string> = { 'Career and/or Academic Growth': '🎓', 'Health & Wellness': '🧘', Hobbies: '🎨' };
 
 export async function seedIfNeeded(): Promise<void> {
   const meta = await db.kv.get('seedVersion');
-  if (meta && (meta.value as number) >= SEED_VERSION) return;
-  await seedAll();
+  const v = (meta?.value as number) ?? 0;
+  if (v >= SEED_VERSION) return;
+  if (v === 0) await seedAll();
+  else await migrateToV2();
+  await db.kv.put({ id: 'seedVersion', value: SEED_VERSION });
+}
+
+/** v1 → v2: swap placeholder art/quotes for her real Notion content, only where she hasn't edited them. */
+async function migrateToV2() {
+  await db.transaction('rw', db.tables, async () => {
+    for (const a of await db.lifeAreas.toArray()) {
+      const real = LIFE_AREAS.find((x) => x.route === a.route);
+      if (real && a.coverPath?.endsWith('.svg')) await db.lifeAreas.put({ ...a, coverPath: real.coverPath });
+    }
+    for (const [k, old] of Object.entries(V1_KV)) {
+      const row = await db.kv.get(k);
+      if (!row || (row.value as any)?.text === old) await db.kv.put({ id: k, value: DEFAULT_KV[k] });
+    }
+    const canva = await db.kv.get('books.canvaUrl');
+    if (!canva || canva.value === 'https://www.canva.com/') await db.kv.put({ id: 'books.canvaUrl', value: DEFAULT_KV['books.canvaUrl'] });
+    for (const g of await db.goalAreas.toArray()) {
+      const fix = GOAL_FIXES[g.name];
+      if (!fix) continue;
+      const patch: Partial<typeof g> = {};
+      if (V1_EMOJI[g.name] === g.emoji) patch.emoji = fix.emoji;
+      if (fix.oldQuote && g.quote === fix.oldQuote) patch.quote = fix.quote;
+      if (Object.keys(patch).length) await db.goalAreas.put({ ...g, ...patch });
+    }
+    const s = await db.settings.get('settings');
+    if (s && s.bannerCaption === 'Success is a series of small wins.') await db.settings.put({ ...s, bannerCaption: '' });
+  });
 }
 
 export async function seedAll(): Promise<void> {
@@ -257,7 +303,7 @@ export async function seedAll(): Promise<void> {
       await db.settings.put({
         id: 'settings',
         displayName: 'Simran',
-        bannerCaption: 'Success is a series of small wins.',
+        bannerCaption: '', // her banner image already has the caption painted in
         pageFonts: { '/': 'mono' },
         spotifyEmbedUrl: 'https://open.spotify.com/embed/playlist/0vvXsWCC9xrXsKd4FyS8kM?theme=0',
         theme: 'dark',

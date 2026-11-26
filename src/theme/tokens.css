@@ -843,6 +843,9 @@ a.crumb:hover {
   border-radius: 4px;
   font-family: var(--font-sans);
 }
+.banner img.banner-default {
+  object-position: center 73%;
+}
 .banner-caption {
   position: absolute;
   left: 50%;
@@ -1861,7 +1864,8 @@ textarea.inline-input {
   align-items: flex-end;
 }
 .plants-gif {
-  width: 128px;
+  width: 100%;
+  max-width: 280px;
   image-rendering: pixelated;
 }
 .plant {
@@ -2007,7 +2011,7 @@ textarea.inline-input {
   box-shadow: 0 0 0 1px var(--border), var(--shadow);
 }
 .part-cover {
-  height: 75px;
+  height: 160px;
   overflow: hidden;
 }
 .part-cover img {
@@ -2570,13 +2574,24 @@ textarea.inline-input {
 }
 .bookmark {
   display: flex;
-  gap: 8px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 2px;
   background: var(--surface);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: 6px;
+  padding: 10px 12px;
   box-shadow: 0 0 0 1px var(--border);
   font-size: 14px;
+  text-decoration: none;
+}
+.bookmark:hover {
+  background: var(--surface-hover);
+}
+.bookmark-title {
+  font-weight: 500;
+}
+.brown-text {
+  color: var(--pill-brown-text);
 }
 .bookmark .hint-edit[open] .editable {
   background: var(--surface-hover);

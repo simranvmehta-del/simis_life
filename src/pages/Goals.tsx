@@ -3,13 +3,12 @@ import { db } from '../db/schema';
 import { mutateRow, uid, updateRow } from '../db/crud';
 import type { CheckIn, GoalArea, GoalItem } from '../db/types';
 import { PageShell } from '../app/Layout';
-import { Callout, HeadingBar, HintQuote } from '../components/Blocks';
+import { Callout, HeadingBar } from '../components/Blocks';
 import { Checkbox } from '../components/Checkbox';
 import { EditableText } from '../components/EditableText';
 import { EmojiPicker } from '../components/Pickers';
 import { Ring } from '../components/ProgressBar';
 import { RichText } from '../components/RichText';
-import { DEFAULT_KV } from '../db/seed';
 
 export const CHECKIN_QUESTIONS: Record<CheckIn['kind'], { title: string; questions: string[] }> = {
   current: {
@@ -43,7 +42,6 @@ export function Goals() {
           <div className="muted small">{done === total && total > 0 ? 'Every goal ticked. Proud of you 🧸' : 'Small wins add up.'}</div>
         </div>
       </div>
-      <HintQuote kvKey="goals.hint" fallback={DEFAULT_KV['goals.hint'] as any} />
 
       <div className="goal-grid">
         {areas.map((a) => (

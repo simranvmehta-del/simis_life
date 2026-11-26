@@ -3,11 +3,9 @@ import { db } from '../db/schema';
 import type { Contact } from '../db/types';
 import { PageShell } from '../app/Layout';
 import { useAppUI } from '../app/AppUI';
-import { HintQuote } from '../components/Blocks';
 import { Database } from '../components/database/Database';
 import type { DatabaseDef, ViewDef } from '../components/database/types';
 import { todayISO } from '../lib/hooks';
-import { DEFAULT_KV } from '../db/seed';
 
 export const needsFollowUp = (c: Contact, today = todayISO()) =>
   c.status === 'Waiting reply' && !!c.date && differenceInCalendarDays(parseISO(today), parseISO(c.date)) > 7;
@@ -52,7 +50,6 @@ export function JobHunt() {
   const ui = useAppUI();
   return (
     <PageShell route="/jobs" wide>
-      <HintQuote kvKey="jobs.hint" fallback={DEFAULT_KV['jobs.hint'] as any} />
       <Database def={contactsDef} views={views} title="Outreach" newMenu={[{ label: '⬆ Import Notion CSV…', onClick: () => ui.openImport('jobs') }]} />
     </PageShell>
   );

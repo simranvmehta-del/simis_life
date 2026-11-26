@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSettings, useObjectUrl } from '../../lib/hooks';
 
 const POT = ['..pppppppp..', '..pqqqqqqp..', '...pppppp...', '...pppppp...', '....pppp....'];
@@ -31,7 +32,10 @@ function Sprite({ rows, delay }: { rows: string[]; delay: number }) {
 export function PixelPlants() {
   const s = useSettings();
   const gif = useObjectUrl(s?.plantGif);
+  const [fallback, setFallback] = useState(false);
   if (gif) return <img className="plants-gif" src={gif} alt="Pixel plants" />;
+  // her own GIF from Notion ships as the default; the CSS sprites are only a fallback
+  if (!fallback) return <img className="plants-gif" src="/covers/plants.gif" alt="Four little pixel plants" onError={() => setFallback(true)} />;
   return (
     <div className="plants" role="img" aria-label="Four little pixel plants">
       {PLANTS.map((p, i) => (

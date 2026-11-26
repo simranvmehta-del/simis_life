@@ -5,13 +5,11 @@ import { db } from '../db/schema';
 import { updateRow } from '../db/crud';
 import type { Transaction } from '../db/types';
 import { PageShell } from '../app/Layout';
-import { HintQuote } from '../components/Blocks';
 import { Database } from '../components/database/Database';
 import type { DatabaseDef, ViewDef } from '../components/database/types';
 import { ProgressBar } from '../components/ProgressBar';
 import { ChartCard, ColumnChart, RankedBars } from '../components/charts';
 import { todayISO, useOptions } from '../lib/hooks';
-import { DEFAULT_KV } from '../db/seed';
 
 export const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -65,7 +63,8 @@ export function Budget() {
   // savings goal linked to "Save $500 by the end of the year"
   const goalLink = useMemo(() => {
     for (const a of goals) for (const it of a.items) {
-      const m = it.text.match(/save\s*\$\s*([\d,]+)/i);
+      // matches "Save $500 …" and her Notion spelling "Save 500$ …"
+      const m = it.text.match(/save\s*\$\s*([\d,]+)/i) ?? it.text.match(/save\s*([\d,]+)\s*\$/i);
       if (m) return { area: a, item: it, target: Number(m[1].replace(/,/g, '')) };
     }
     return null;
@@ -75,7 +74,6 @@ export function Budget() {
 
   return (
     <PageShell route="/budget" wide>
-      <HintQuote kvKey="budget.hint" fallback={DEFAULT_KV['budget.hint'] as any} />
       <div className="month-switch" role="group" aria-label="Month">
         <button type="button" className="icon-btn" aria-label="Previous month" onClick={() => setMonth(format(addMonths(parseISO(`${month}-01`), -1), 'yyyy-MM'))}>
           ‹

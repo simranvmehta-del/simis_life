@@ -3,7 +3,13 @@ import { Modal } from '../components/Modal';
 import { useToast } from '../components/Toasts';
 import { buildPreview, runImport, type ImportKind, type ImportPreview } from '../db/importNotionCsv';
 
-const KIND_LABEL: Record<ImportKind, string> = { tasks: 'Tasks', books: 'Library (books)', habits: 'Habits (Simple Stats)', jobs: 'Internship/Job Hunt (Outreach)' };
+const KIND_LABEL: Record<ImportKind, string> = {
+  tasks: 'Tasks',
+  books: 'Library (books)',
+  habits: 'Habits (Simple Stats)',
+  jobs: 'Internship/Job Hunt (Outreach)',
+  schooldays: 'School calendar (Day Type)',
+};
 
 export function ImportDialog({ open, onClose, initialKind }: { open: boolean; onClose: () => void; initialKind?: ImportKind }) {
   const [text, setText] = useState<string | null>(null);
