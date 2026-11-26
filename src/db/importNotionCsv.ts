@@ -6,7 +6,7 @@ import { parseLooseDate, parseNotionDateValue } from '../lib/dates';
 import { textToHtml } from '../components/RichText';
 import type { Book, BookRating, Contact, HabitDay, SchoolDay, SchoolDayKind, Task } from './types';
 
-export type ImportKind = 'tasks' | 'books' | 'habits' | 'jobs' | 'schooldays';
+export type ImportKind = 'tasks' | 'books' | 'habits' | 'jobs' | 'schooldays' | 'challenges';
 
 const norm = (s: string) => s.replace(/^﻿/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -65,6 +65,12 @@ const FIELDS: Record<ImportKind, Record<string, string[]>> = {
     label: ['Day Type', 'Day', 'Label', 'Name'],
     date: ['Date'],
   },
+  challenges: {
+    name: ['Name', 'Challenge'],
+    target: ['Reading Goal', 'Goal', 'Target'],
+    books: ['Library', 'Books'],
+    start: ['Start Date', 'Start'],
+  },
 };
 
 const IGNORE_HABIT_COLS = ['name', 'title', 'day', 'date', 'dayscore', 'score', 'created', 'createdtime', 'lastedited', 'lasteditedtime', 'progress'];
@@ -86,6 +92,7 @@ export function parseCsv(text: string): { headers: string[]; rows: Record<string
 export function detectKind(headers: string[]): ImportKind {
   const h = new Set(headers.map(norm));
   if (h.has('daytype')) return 'schooldays';
+  if (h.has('readinggoal')) return 'challenges';
   if (h.has('company') || h.has('relationship')) return 'jobs';
   if (h.has('author') || h.has('genres') || h.has('daterend') || h.has('dateread')) return 'books';
   if (h.has('unitsubject') || h.has('completed') || h.has('task')) return 'tasks';
@@ -340,6 +347,33 @@ export async function runImport(p: ImportPreview): Promise<ImportResult> {
       const day: SchoolDay = { id: date, date, label, kind, emoji, ab };
       await db.schoolDays.put(day);
       prev ? res.updated++ : res.added++;
+    }
+  }
+
+  if (p.kind === 'challenges') {
+    // Notion's "yearly archive": Name, Reading Goal, Library (relation to the books counted).
+    const key = (s: string) => s.toLowerCase().replace(/\s*challenge\s*$/, '').trim();
+    for (const r of p.rows) {
+      const name = stripRelation(get(r, 'name'));
+      if (!name) {
+        res.skipped++;
+        continue;
+      }
+      const target = num(get(r, 'target'));
+      const year = /^\d{4}$/.test(name) ? Number(name) : undefined;
+      const existing = (await db.challenges.toArray()).find((c) => key(c.name) === key(name));
+      const challengeName = existing?.name ?? name;
+      if (existing) await db.challenges.put({ ...existing, target: target ?? existing.target, year: existing.year ?? year, updatedAt: Date.now() });
+      else await addRow(db.challenges, { name, target, year });
+      existing ? res.updated++ : res.added++;
+      // tag the linked books so the challenge counts them
+      const titles = splitMulti(get(r, 'books')).map((t) => t.toLowerCase());
+      if (titles.length) {
+        for (const b of await db.books.toArray()) {
+          if (titles.includes(b.name.toLowerCase()) && !b.readingChallenges.includes(challengeName))
+            await db.books.put({ ...b, readingChallenges: [...b.readingChallenges, challengeName], updatedAt: Date.now() });
+        }
+      }
     }
   }
 

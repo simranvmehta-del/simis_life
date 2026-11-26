@@ -9,6 +9,7 @@ const KIND_LABEL: Record<ImportKind, string> = {
   habits: 'Habits (Simple Stats)',
   jobs: 'Internship/Job Hunt (Outreach)',
   schooldays: 'School calendar (Day Type)',
+  challenges: 'Reading challenges (yearly archive)',
 };
 
 export function ImportDialog({ open, onClose, initialKind }: { open: boolean; onClose: () => void; initialKind?: ImportKind }) {
